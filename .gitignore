@@ -1,0 +1,23 @@
+# Quartus build output (regenerated on every compile)
+db/
+incremental_db/
+greybox_tmp/
+simulation/
+.qsys_edit/
+output_files/*
+!output_files/light_link_top.sof
+*.qws
+*.bak
+*.rpt
+!adc_ctrl/adc_ctrl_generation.rpt
+*.summary
+*.smsg
+*.done
+*.jdi
+*.pin
+*.pof
+*.sld
+
+# Simulation output
+sim_out/
+*.vcd
