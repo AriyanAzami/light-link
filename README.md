@@ -76,4 +76,7 @@ The testbenches cover the PRBS generator, FIFO, UART loopback with error injecti
 
 ## Authors and AI use
 
-Ariyan Azami and Arshia Azimlooyeshanejany. Claude (Anthropic) was used for brainstorming, drafting code and testbenches, debugging and documentation; the hardware build, testing and integration were done by the authors.
+- Ariyan Azami ([@AriyanAzami](https://github.com/AriyanAzami))
+- Arshia Azimlooyeshanejany ([@Arshiaa85](https://github.com/Arshiaa85))
+
+Both authors built, tested and demonstrated the project together (lab section 02). Claude (Anthropic) was used for brainstorming, drafting code and testbenches, debugging and documentation; the hardware build, testing and integration were done by the authors.
