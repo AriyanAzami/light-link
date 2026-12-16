@@ -1,7 +1,12 @@
-// tb_lcd.v - checks the LCD driver's start-up sequence and the first refresh.
-// Decodes the nibbles on the falling edge of E (the moment the HD44780 latches them)
-// and checks: the first four nibbles are 3,3,3,2; then commands 28, 0C, 01, 06;
-// then 80 followed by "TX:" from the buffer.
+// =============================================================================
+// tb_lcd.v  -  LCD start-up sequence and first refresh
+// -----------------------------------------------------------------------------
+// WHAT IT DOES
+//   Checks for nibbles 3,3,3,2; commands 28, 0C, 01, 06; then 80 and "TX:".
+//
+// HOW IT WORKS
+//   Decode the nibbles on the falling edge of E, when the HD44780 latches them.
+// =============================================================================
 `timescale 1ns/1ps
 module tb_lcd;
     localparam CLK_HZ = 1_000_000;
@@ -44,6 +49,13 @@ module tb_lcd;
         if (log[i] !== v) begin errors = errors + 1; $display("nibble %0d: got %h want %h", i, log[i], v); end
     endtask
 
+    // The first characters normally arrive just after the 50 ms power-up
+    // delay and initialization. Stop if the driver quits pulsing E.
+    initial begin
+        repeat (CLK_HZ / 10) @(posedge clk);   // 100 ms
+        begin $display("tb_lcd FAIL: timeout after %0d of 20 nibbles", n); $finish; end
+    end
+
     initial begin
         repeat (5) @(posedge clk); rst <= 0;
         wait (n >= 4 + 8 + 2 + 6);
@@ -60,8 +72,8 @@ module tb_lcd;
         expect_nib(16, 5'h15); expect_nib(17, 5'h18);
         expect_nib(18, 5'h13); expect_nib(19, 5'h1A);
         if (short_e) errors = errors + 1;
-        if (errors == 0) $display("tb_lcd PASS: init sequence and first characters correct");
-        else             $display("tb_lcd FAIL: %0d errors", errors);
+        if (errors != 0) begin $display("tb_lcd FAIL: %0d errors", errors); $finish; end
+        $display("tb_lcd PASS: init sequence and first characters correct");
         $finish;
     end
 endmodule

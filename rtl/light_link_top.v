@@ -57,25 +57,37 @@ module light_link_top (
 
     // ---------------- reset: power-on + KEY1 ----------------
     // por counts up 255 clocks after the FPGA is configured, holding the design
-    // in reset until then. KEY1 passes through two flip-flops (a synchronizer,
-    // so a button press can't cause metastability) and is ORed in.
+    // in reset until then. KEY1 passes through two flip-flops (a synchronizer
+    // to reduce the risk of metastability reaching the logic) and is ORed in.
+    // The reset itself is registered, so it reaches every block (and the ADC
+    // IP's asynchronous reset input) glitch-free.
     reg [7:0] por = 8'd0;
     reg       k1a = 1'b0, k1b = 1'b0;
+    reg       rst = 1'b1;              // synchronous, active-high reset for every block
     always @(posedge clk) begin
         k1a <= ~KEY[1];
         k1b <= k1a;
         if (por != 8'hFF) por <= por + 1'b1;
+        rst <= (por != 8'hFF) | k1b;
     end
-    wire rst = (por != 8'hFF) | k1b;   // synchronous, active-high reset for every block
+
+    // ---------------- slide switches ----------------
+    // Like KEY1, the switches can change between clock edges. Give each bit
+    // two flip-flops and use only the second stage for mode, speed and text.
+    reg [9:0] sw_meta = 10'd0, sw_sync = 10'd0;
+    always @(posedge clk) begin
+        sw_meta <= SW;
+        sw_sync <= sw_meta;
+    end
 
     // ---------------- mode and timing ----------------
-    wire [1:0] mode     = SW[9:8];
+    wire [1:0] mode     = sw_sync[9:8];
     wire       ber_mode = (mode == 2'b10);
     // Speed: BER mode picks it with SW[2:0]. Other modes run at 10 bps, or at
     // 5 bps with SW7 up ("slow mode", for a slow or badly aimed sensor).
     // SW7 is free in those modes because characters only use SW[6:0] (ASCII).
     // (A 2-to-1 multiplexer: combinational.)
-    wire [2:0] baud_sel = ber_mode ? SW[2:0] : (SW[7] ? 3'd0 : 3'd1);
+    wire [2:0] baud_sel = ber_mode ? sw_sync[2:0] : (sw_sync[7] ? 3'd0 : 3'd1);
 
     // tick16 = 16x the bit rate, bit_tick = once per bit,
     // us50_tick = every 50 us (LCD), ms_tick = every 1 ms (calibration timer)
@@ -97,7 +109,7 @@ module light_link_top (
 
     // decides WHAT to send (preamble, switch character, message, PRBS stream)
     tx_control u_txc (
-        .clk(clk), .rst(rst), .mode(mode), .sw_char({1'b0, SW[6:0]}), .send(send),
+        .clk(clk), .rst(rst), .mode(mode), .sw_char({1'b0, sw_sync[6:0]}), .send(send),
         .fifo_full(fifo_full), .fifo_wr(fifo_wr), .fifo_din(fifo_din), .ber_run(ber_run));
 
     // holds bytes until the (slow) transmitter is free
@@ -151,11 +163,13 @@ module light_link_top (
             err_count <= err_count + 1'b1;
     end
 
-    // BER mode: counts bits checked (B) and bit errors (E) on the PRBS-7 stream
+    // BER mode: counts bits checked (B) and bit errors (E) on the PRBS-7 stream.
+    // Bytes are scored only while the stream runs, so the 0x55 preamble (sent
+    // after a reset in BER mode) is never compared against the PRBS prediction.
     wire [19:0] ber_bits, ber_errs;
     ber_check u_ber (
         .clk(clk), .rst(rst), .enable(ber_mode),
-        .rx_valid(rx_valid), .rx_byte(rx_byte), .parity_err(parity_err), .frame_err(frame_err),
+        .rx_valid(rx_valid & ber_run), .rx_byte(rx_byte), .parity_err(parity_err), .frame_err(frame_err),
         .bits(ber_bits), .errs(ber_errs));
 
     // ---------------- 7-segment displays ----------------

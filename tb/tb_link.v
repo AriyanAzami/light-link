@@ -1,12 +1,16 @@
-// tb_link.v - the whole optical link in simulation:
+// =============================================================================
+// tb_link.v  -  the whole optical link in simulation
+// -----------------------------------------------------------------------------
+// WHAT IT DOES
+//   Checks the message and zero bit errors at 20 bps. At 80 bps the light
+//   sensor can't keep up, so we must still score bits and see errors.
+//
+// HOW IT WORKS
 //   tx_control -> tx_fifo -> uart_tx -> photoresistor model -> threshold -> uart_rx -> ber_check
-// The ADC is replaced by a model of the photoresistor: a first-order lag with a
-// time constant of about 16 ms, sampled every 10 clocks.
-// Test 1: message mode at 20 bps must arrive with no errors.
-// Test 2: BER mode at 20 bps must show no bit errors.
-// Test 3: BER mode at 80 bps, faster than the photoresistor can follow: we just
-//         report the error rate (expect errors, that is the point of the test).
-// CLK_HZ is 100 kHz here so seconds of link time simulate quickly.
+//   The ADC is replaced by a model of the photoresistor: a first-order lag
+//   with a time constant of about 16 ms, sampled every 10 clocks.
+//   CLK_HZ is 100 kHz here so seconds of link time simulate quickly.
+// =============================================================================
 `timescale 1ns/1ps
 module tb_link;
     localparam CLK_HZ = 100_000;
@@ -62,7 +66,7 @@ module tb_link;
         .decide(decide), .decided_bit(dbit));
 
     wire [19:0] bits, errs;
-    ber_check u_b (.clk(clk), .rst(rst), .enable(mode == 2'b10), .rx_valid(rx_valid),
+    ber_check u_b (.clk(clk), .rst(rst), .enable(mode == 2'b10), .rx_valid(rx_valid & ber_run),
         .rx_byte(rx_byte), .parity_err(perr), .frame_err(ferr), .bits(bits), .errs(errs));
 
     // ---- capture received text ----
@@ -85,14 +89,14 @@ module tb_link;
         // preamble + calibration
         wait_ms(4000);
         $display("after calibration: hi=%0d lo=%0d link_ok=%b", hi, lo, link_ok);
-        if (!link_ok) fails = fails + 1;
+        if (link_ok !== 1'b1) fails = fails + 1;
 
         // Test 1: message at 20 bps
         nrx = 0; nbad = 0; text = 0;
         press;
         wait_ms(14 * 13 * 50 + 1000);         // 13 bit times per character
         $display("message: received %0d bytes, %0d bad, text = \"%s\"", nrx, nbad, text[8*14-1:0]);
-        if (nrx != 14 || nbad != 0 || text[8*14-1:0] != "HELLO EECS3201") fails = fails + 1;
+        if (nrx != 14 || nbad != 0 || text[8*14-1:0] !== "HELLO EECS3201") fails = fails + 1;
 
         // Test 2: BER at 20 bps
         mode = 2'b10; baud_sel = 3'd2;
@@ -100,7 +104,7 @@ module tb_link;
         press;                                   // start the stream
         wait_ms(20000);
         $display("BER 20 bps: %0d bits scored, %0d bit errors", bits, errs);
-        if (bits < 200 || errs != 0) fails = fails + 1;   // 20 bps carries about 13 data bits per second
+        if ((bits >= 200) !== 1'b1 || errs !== 0) fails = fails + 1;   // about 13 data bits per second
         press;                                   // stop
         wait_ms(1500);
 
@@ -112,9 +116,10 @@ module tb_link;
         wait_ms(10000);
         b1 = bits; e1 = errs;
         $display("BER 80 bps: %0d bits scored, %0d bit errors (errors expected here)", b1, e1);
+        if ((b1 > 0 && e1 > 0) !== 1'b1) fails = fails + 1;
 
-        if (fails == 0) $display("tb_link PASS");
-        else            $display("tb_link FAIL: %0d checks failed", fails);
+        if (fails != 0) begin $display("tb_link FAIL: %0d checks failed", fails); $finish; end
+        $display("tb_link PASS");
         $finish;
     end
 endmodule

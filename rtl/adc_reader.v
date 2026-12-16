@@ -63,12 +63,15 @@ module adc_reader (
         .response_endofpacket   (rsp_eop)
     );
 
-    // keep the newest result for channel 1
+    // Keep the newest result for channel 1. Synchronous reset takes priority
+    // over a response arriving on the same clock edge.
     always @(posedge clk50) begin
-        sample_valid <= 1'b0;
-        if (rsp_valid && rsp_channel == 5'd1) begin
+        if (!rst_n) begin
+            sample       <= 12'd0;
+            sample_valid <= 1'b0;
+        end else if (rsp_valid && rsp_channel == 5'd1) begin
             sample       <= rsp_data;
             sample_valid <= 1'b1;
-        end
+        end else sample_valid <= 1'b0;
     end
 endmodule

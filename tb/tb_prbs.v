@@ -1,5 +1,12 @@
-// tb_prbs.v - checks prbs_next against a bit-by-bit PRBS-7 LFSR
-// and that the byte sequence repeats every 127 bytes.
+// =============================================================================
+// tb_prbs.v  -  PRBS-7 generator
+// -----------------------------------------------------------------------------
+// WHAT IT DOES
+//   Checks the predicted bytes and the 127-byte period.
+//
+// HOW IT WORKS
+//   Compare prbs_next with a bit-by-bit LFSR, then count bytes until a repeat.
+// =============================================================================
 `timescale 1ns/1ps
 module tb_prbs;
     reg  [7:0] b;
@@ -30,8 +37,9 @@ module tb_prbs;
             if (x == first) period = k;
         end
 
-        if (errors == 0 && period == 127) $display("tb_prbs PASS: prediction matches LFSR, period %0d", period);
-        else $display("tb_prbs FAIL: %0d mismatches, period %0d", errors, period);
+        if (errors != 0 || period != 127)
+            begin $display("tb_prbs FAIL: %0d mismatches, period %0d", errors, period); $finish; end
+        $display("tb_prbs PASS: prediction matches LFSR, period %0d", period);
         $finish;
     end
 endmodule

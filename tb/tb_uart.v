@@ -1,7 +1,13 @@
-// tb_uart.v - uart_tx wired straight into uart_rx (no light, no threshold).
-// Sends all 256 byte values, then one injected byte, and checks the results.
-// CLK_HZ is lowered to 100 kHz and the fastest baud (80 bps) is used so the
-// simulation runs quickly; the logic is identical.
+// =============================================================================
+// tb_uart.v  -  UART loopback
+// -----------------------------------------------------------------------------
+// WHAT IT DOES
+//   Sends all 256 byte values, then one injected byte, and checks the results.
+//
+// HOW IT WORKS
+//   Wire uart_tx straight into uart_rx (no light, no threshold). Lower CLK_HZ
+//   to 100 kHz and use the fastest baud (80 bps) to keep the simulation short.
+// =============================================================================
 `timescale 1ns/1ps
 module tb_uart;
     localparam CLK_HZ = 100_000;
@@ -34,7 +40,7 @@ module tb_uart;
     integer expect_next = 0, got = 0, errors = 0, injected_seen = 0;
     always @(posedge clk) if (rx_valid) begin
         if (got < 256) begin
-            if (rx_byte !== expect_next[7:0] || perr || ferr) begin
+            if (rx_byte !== expect_next[7:0] || {perr, ferr} !== 2'b00) begin
                 errors = errors + 1;
                 $display("byte %0d: got %h perr=%b ferr=%b", expect_next, rx_byte, perr, ferr);
             end
@@ -52,6 +58,13 @@ module tb_uart;
         end
     endtask
 
+    // 257 frames x 13 bits at 80 bps take about 42 seconds. Allow 50 so a
+    // stuck FIFO or a missing rx_valid can't leave either wait running forever.
+    initial begin
+        repeat (50 * CLK_HZ) @(posedge clk);
+        begin $display("tb_uart FAIL: timeout after %0d of 257 bytes", got); $finish; end
+    end
+
     integer i;
     initial begin
         repeat (5) @(posedge clk); rst <= 0;
@@ -60,8 +73,9 @@ module tb_uart;
         push({1'b1, 8'h41});                 // injected 'A'
         wait (got == 257);
         repeat (100) @(posedge clk);
-        if (errors == 0 && injected_seen) $display("tb_uart PASS: 256 bytes clean, injected error caught");
-        else $display("tb_uart FAIL: %0d errors, injected_seen=%0d", errors, injected_seen);
+        if (errors != 0 || !injected_seen || got != 257)
+            begin $display("tb_uart FAIL: %0d errors, injected_seen=%0d, got=%0d", errors, injected_seen, got); $finish; end
+        $display("tb_uart PASS: 256 bytes clean, injected error caught");
         $finish;
     end
 endmodule

@@ -4,12 +4,10 @@ incremental_db/
 greybox_tmp/
 simulation/
 .qsys_edit/
-output_files/*
-!output_files/light_link_top.sof
+output_files/
 *.qws
 *.bak
 *.rpt
-!adc_ctrl/adc_ctrl_generation.rpt
 *.summary
 *.smsg
 *.done
@@ -21,3 +19,12 @@ output_files/*
 # Simulation output
 sim_out/
 *.vcd
+
+# Platform Designer by-products not needed to compile
+adc_ctrl/*.html
+adc_ctrl/*.bsf
+adc_ctrl/*.ppf
+adc_ctrl/*.xml
+adc_ctrl/*_bb.v
+adc_ctrl/*_inst.v
+adc_ctrl/*_inst.vhd

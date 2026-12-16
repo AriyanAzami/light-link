@@ -144,9 +144,6 @@ set_location_assignment PIN_AB21 -to ARDUINO_IO[14]
 set_location_assignment PIN_AA20 -to ARDUINO_IO[15]
 set_global_assignment -name QSYS_FILE adc_ctrl.qsys
 set_global_assignment -name QIP_FILE adc_ctrl/synthesis/adc_ctrl.qip
-set_global_assignment -name VERILOG_FILE bringup/test3_lcd.v
-set_global_assignment -name VERILOG_FILE bringup/test2_adc.v
-set_global_assignment -name VERILOG_FILE bringup/test1_blink.v
 set_global_assignment -name VERILOG_FILE rtl/uart_tx.v
 set_global_assignment -name VERILOG_FILE rtl/uart_rx.v
 set_global_assignment -name VERILOG_FILE rtl/tx_fifo.v

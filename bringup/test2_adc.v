@@ -4,7 +4,7 @@
 // The LED on D8 is ON when SW0 = 1, OFF when SW0 = 0.
 // SW1 = 1 makes the LED blink twice a second instead (watch the reading follow).
 // Pass: covering the photoresistor lowers the number; shining the LED raises it.
-// Write down the readings with the LED on and off (see the bench guide).
+// Note the readings with the LED on and off: they set the threshold's scale.
 
 module test2_adc (
     input  wire        MAX10_CLK1_50,

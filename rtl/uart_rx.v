@@ -17,12 +17,13 @@
 //   of the three, so one noisy sample can't flip the bit. The FSM walks
 //   START -> 8 x DATA -> PARITY -> STOP, then checks parity and the stop bit.
 //
-//   Frame sync ("hunt" mode): a new frame starts only on a real 1 -> 0 edge.
-//   After reset or after a damaged frame the receiver is "hunting": it then also
-//   needs the line to stay at 1 for HUNT_TICKS (2.25 bits) first. The
-//   transmitter leaves 2 idle bits between frames (stop + 2 idle = 3 bits of 1),
-//   so the gap between frames is the only place this can happen. Without it, a
-//   receiver that joined mid-frame would stay out of step with every byte after.
+//   Frame sync ("hunt" mode): after reset or a damaged frame, look for a
+//   1 -> 0 edge after a long run of 1s (HUNT_TICKS = 2.25 bit times). The
+//   stop bit plus 2 idle bits normally give us 3 bits of 1. With typical text
+//   or PRBS traffic this usually gets us back in step within a few frames.
+//   The gap isn't unique: 0xFF has eight 1s in the data alone, so a receiver
+//   joining mid-frame can mistake the next falling edge for a start bit.
+//   Reliable framing would need a distinct framing preamble or line coding.
 //
 //   State diagram:
 //     IDLE --(1->0 edge, armed)--> START --(vote = 0)--> DATA x8 --> PAR --> STOP --> IDLE

@@ -1,7 +1,7 @@
 # de10lite_pins.tcl - Light Link pin assignments for the DE10-Lite
 # Run in Quartus: Tools > Tcl Scripts > select this file > Run.
-# Pin numbers are from the Terasic DE10-Lite pin table. Cross-check a few
-# against your lab template's .qsf before the first compile.
+# Pin numbers are from the Terasic DE10-Lite pin table. The same assignments
+# are already in light_link_top.qsf; this script recreates them in a new project.
 
 set_global_assignment -name FAMILY "MAX 10"
 set_global_assignment -name DEVICE 10M50DAF484C7G
